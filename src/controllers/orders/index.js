@@ -1,0 +1,328 @@
+const Order = require('../../models/Order');
+const Product = require('../../models/Product');
+const { ORDER_STATUS, PAYMENT_STATUS } = require('../../types/order');
+const { PRICING_TIERS, USER_ROLES } = require('../../types/user');
+
+// Create order (for both registered and guest users)
+const createOrder = async (req, res) => {
+  try {
+    const orderData = req.body;
+    const user = req.user; // Will be undefined for guest users
+
+    // Validate order items
+    if (!orderData.items || orderData.items.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Order must contain at least one item'
+      });
+    }
+
+    // Calculate pricing and validate products
+    let subtotal = 0;
+    const validatedItems = [];
+
+    for (const item of orderData.items) {
+      const product = await Product.findById(item.product);
+      if (!product || !product.isInStock()) {
+        return res.status(400).json({
+          success: false,
+          message: `Product ${item.productName || 'Unknown'} is not available`
+        });
+      }
+
+      if (product.stock < item.quantity) {
+        return res.status(400).json({
+          success: false,
+          message: `Insufficient stock for ${product.name}. Available: ${product.stock}`
+        });
+      }
+
+      // Determine pricing tier
+      const userRole = user?.role || USER_ROLES.GUEST;
+      const pricingTier = PRICING_TIERS[userRole] || 'retail';
+      const unitPrice = product.getPrice(pricingTier);
+      const totalPrice = unitPrice * item.quantity;
+
+      validatedItems.push({
+        product: product._id,
+        productName: product.name,
+        productSku: product.sku,
+        quantity: item.quantity,
+        unitPrice,
+        totalPrice,
+        pricingTier
+      });
+
+      subtotal += totalPrice;
+    }
+
+    // Set customer information
+    const customerInfo = {
+      customerType: user ? 'registered' : 'guest',
+      role: user?.role || USER_ROLES.GUEST
+    };
+
+    if (user) {
+      customerInfo.userId = user._id;
+    } else {
+      customerInfo.guestInfo = {
+        firstName: orderData.customer.firstName,
+        lastName: orderData.customer.lastName,
+        email: orderData.customer.email,
+        phone: orderData.customer.phone
+      };
+    }
+
+    // Calculate totals
+    const tax = orderData.tax || 0;
+    const shipping = orderData.shipping || 0;
+    const discount = orderData.discount || 0;
+    const total = subtotal + tax + shipping - discount;
+
+    // Create order
+    const order = new Order({
+      ...orderData,
+      customer: customerInfo,
+      items: validatedItems,
+      pricing: {
+        subtotal,
+        tax,
+        shipping,
+        discount,
+        total
+      }
+    });
+
+    await order.save();
+
+    // Update product stock
+    for (const item of validatedItems) {
+      await Product.findByIdAndUpdate(
+        item.product,
+        { $inc: { stock: -item.quantity, totalSold: item.quantity } }
+      );
+    }
+
+    res.status(201).json({
+      success: true,
+      message: 'Order created successfully',
+      data: { order }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to create order',
+      error: error.message
+    });
+  }
+};
+
+// Get orders for authenticated user
+const getOrders = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, status } = req.query;
+    const user = req.user;
+
+    const filter = { 'customer.userId': user._id };
+    if (status) {
+      filter.status = status;
+    }
+
+    const orders = await Order.find(filter)
+      .populate('items.product', 'name images')
+      .sort({ createdAt: -1 })
+      .limit(limit * 1)
+      .skip((page - 1) * limit);
+
+    const total = await Order.countDocuments(filter);
+
+    res.json({
+      success: true,
+      data: {
+        orders,
+        pagination: {
+          currentPage: parseInt(page),
+          totalPages: Math.ceil(total / limit),
+          totalOrders: total
+        }
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch orders',
+      error: error.message
+    });
+  }
+};
+
+// Get single order
+const getOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = req.user;
+
+    const order = await Order.findOne({
+      _id: id,
+      'customer.userId': user._id
+    }).populate('items.product', 'name images description');
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: { order }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch order',
+      error: error.message
+    });
+  }
+};
+
+// Get order by order number (for guest users)
+const getOrderByNumber = async (req, res) => {
+  try {
+    const { orderNumber } = req.params;
+
+    const order = await Order.findOne({ orderNumber })
+      .populate('items.product', 'name images description');
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: { order }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch order',
+      error: error.message
+    });
+  }
+};
+
+// Update order status (Admin only)
+const updateOrderStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, note } = req.body;
+
+    if (!Object.values(ORDER_STATUS).includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid order status'
+      });
+    }
+
+    const order = await Order.findByIdAndUpdate(
+      id,
+      { 
+        status,
+        $push: {
+          statusHistory: {
+            status,
+            note: note || `Status changed to ${status}`
+          }
+        }
+      },
+      { new: true }
+    );
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Order status updated successfully',
+      data: { order }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update order status',
+      error: error.message
+    });
+  }
+};
+
+// Cancel order
+const cancelOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = req.user;
+
+    const order = await Order.findOne({
+      _id: id,
+      'customer.userId': user._id
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found'
+      });
+    }
+
+    if (!order.canBeCancelled()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Order cannot be cancelled at this stage'
+      });
+    }
+
+    // Restore product stock
+    for (const item of order.items) {
+      await Product.findByIdAndUpdate(
+        item.product,
+        { $inc: { stock: item.quantity, totalSold: -item.quantity } }
+      );
+    }
+
+    order.status = ORDER_STATUS.CANCELLED;
+    order.statusHistory.push({
+      status: ORDER_STATUS.CANCELLED,
+      note: 'Order cancelled by customer'
+    });
+
+    await order.save();
+
+    res.json({
+      success: true,
+      message: 'Order cancelled successfully',
+      data: { order }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to cancel order',
+      error: error.message
+    });
+  }
+};
+
+module.exports = {
+  createOrder,
+  getOrders,
+  getOrder,
+  updateOrderStatus,
+  cancelOrder,
+  getOrderByNumber
+};

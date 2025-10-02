@@ -1,0 +1,82 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
+const compression = require('compression');
+
+const config = require('./config');
+const connectDB = require('./config/database');
+const errorHandler = require('./middleware/errorHandler');
+const notFound = require('./middleware/notFound');
+
+// Import routes
+const authRoutes = require('./routes/auth');
+const productRoutes = require('./routes/products');
+const orderRoutes = require('./routes/orders');
+const userRoutes = require('./routes/users');
+const adminRoutes = require('./routes/admin');
+const blogRoutes = require('./routes/blogs');
+const paymentRoutes = require('./routes/payments');
+// const distributorRoutes = require('./routes/distributors');
+
+const app = express();
+
+// Connect to database
+connectDB();
+
+// Security middleware
+app.use(helmet());
+app.use(cors({
+  origin: config.frontendUrl,
+  credentials: true
+}));
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: config.rateLimitWindowMs,
+  max: config.rateLimitMaxRequests,
+  message: 'Too many requests from this IP, please try again later.'
+});
+app.use(limiter);
+
+// Body parsing middleware
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Compression middleware
+app.use(compression());
+
+// Logging middleware
+if (config.nodeEnv === 'development') {
+  app.use(morgan('dev'));
+}
+
+// Static files
+app.use('/uploads', express.static('uploads'));
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'success',
+    message: 'Server is running',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// API routes
+app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/blogs', blogRoutes);
+app.use('/api/payments', paymentRoutes);
+// app.use('/api/distributors', distributorRoutes);
+
+// Error handling middleware
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;
