@@ -12,9 +12,9 @@ const createOrder = async (req, res) => {
     // Validate order items
     if (!orderData.items || orderData.items.length === 0) {
       return res.status(400).json({
-        success: false,
+        success: false, 
         message: 'Order must contain at least one item'
-      });
+      }); 
     }
 
     // Calculate pricing and validate products
