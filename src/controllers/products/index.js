@@ -56,7 +56,8 @@ const getProducts = async (req, res) => {
     const adjustedProducts = products.map(product => ({
       ...product,
       currentPrice: product.pricing[pricingTier],
-      pricingTier
+      pricingTier,
+      packPricing: product.packPricing || { sixPack: 0, twelvePack: 0 }
     }));
 
     const total = await Product.countDocuments(filter);
@@ -108,7 +109,8 @@ const getProduct = async (req, res) => {
     const adjustedProduct = {
       ...product.toObject(),
       currentPrice: product.pricing[pricingTier],
-      pricingTier
+      pricingTier,
+      packPricing: product.packPricing || { sixPack: 0, twelvePack: 0 }
     };
 
     res.json({

@@ -20,10 +20,12 @@ const config = {
   gmailAppPassword: process.env.GMAIL_APP_PASSWORD || '',
   emailFromName: process.env.EMAIL_FROM_NAME || 'Cocaine Store',
   
-  // Payment Configuration
-  stripeSecretKey: process.env.STRIPE_SECRET_KEY || '',
-  stripePublishableKey: process.env.STRIPE_PUBLISHABLE_KEY || '',
-  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
+  // Payment Configuration (Square)
+  squareApplicationId: process.env.SQUARE_APPLICATION_ID || '',
+  squareAccessToken: process.env.SQUARE_ACCESS_TOKEN || '',
+  squareEnvironment: process.env.SQUARE_ENVIRONMENT || 'sandbox',
+  squareWebhookSignatureKey: process.env.SQUARE_WEBHOOK_SIGNATURE_KEY || '',
+  squareLocationId: process.env.SQUARE_LOCATION_ID || '',
   
   // File Upload Configuration
   maxFileSize: parseInt(process.env.MAX_FILE_SIZE) || 5242880, // 5MB

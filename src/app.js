@@ -19,7 +19,7 @@ const userRoutes = require('./routes/users');
 const adminRoutes = require('./routes/admin');
 const blogRoutes = require('./routes/blogs');
 const paymentRoutes = require('./routes/payments');
-// const distributorRoutes = require('./routes/distributors');
+const distributorRoutes = require('./routes/distributors');
 
 const app = express();
 
@@ -73,7 +73,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/payments', paymentRoutes);
-// app.use('/api/distributors', distributorRoutes);
+app.use('/api/distributors', distributorRoutes);
 
 // Error handling middleware
 app.use(notFound);

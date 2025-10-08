@@ -29,6 +29,10 @@ const productSchema = new mongoose.Schema({
     maxlength: [200, 'Short description cannot exceed 200 characters']
   },
 
+  // Additional identifiers and attributes
+  ASIN: { type: String, trim: true },
+  size: { type: String, trim: true },
+
   // Category and Classification
   category: {
     type: mongoose.Schema.Types.ObjectId,
@@ -57,6 +61,20 @@ const productSchema = new mongoose.Schema({
       type: Number,
       required: [true, 'Retail price is required'],
       min: [0, 'Price cannot be negative']
+    }
+  },
+
+  // Pack Pricing
+  packPricing: {
+    sixPack: {
+      type: Number,
+      min: [0, 'Price cannot be negative'],
+      default: 0
+    },
+    twelvePack: {
+      type: Number,
+      min: [0, 'Price cannot be negative'],
+      default: 0
     }
   },
 
@@ -120,6 +138,18 @@ const productSchema = new mongoose.Schema({
     }
   }],
 
+  // Rich image assets matching frontend constants structure
+  imageAssets: {
+    main: { type: String, trim: true },
+    thumbnail: { type: String, trim: true },
+    can_front: { type: String, trim: true },
+    can_back: { type: String, trim: true },
+    can_fruits: { type: String, trim: true },
+    can_carton: { type: String, trim: true },
+    ingredients: { type: String, trim: true },
+    gallery: [{ type: String, trim: true }]
+  },
+
   // Product Specifications
   specifications: {
     weight: {
@@ -137,6 +167,10 @@ const productSchema = new mongoose.Schema({
     brand: String,
     model: String
   },
+
+  // Additional content
+  ingredients: [{ type: String, trim: true }],
+  features: [{ type: String, trim: true }],
 
   // SEO
   metaTitle: {
@@ -195,8 +229,7 @@ const productSchema = new mongoose.Schema({
 });
 
 // Indexes
-productSchema.index({ slug: 1 });
-productSchema.index({ sku: 1 });
+// Note: `unique: true` on `slug` and `sku` already create indexes
 productSchema.index({ category: 1 });
 productSchema.index({ categoryType: 1 });
 productSchema.index({ status: 1 });

@@ -370,6 +370,22 @@ const createProduct = async (req, res) => {
   try {
     const productData = req.body;
 
+    // Ensure categoryType is normalized and Category ref is set
+    if (productData.categoryType && !productData.category) {
+      const normalizedType = String(productData.categoryType).toLowerCase().trim();
+      // Map nonSugar to sugar free (backend enum uses 'sugar free')
+      const categoryType = normalizedType === 'nonsugar' || normalizedType === 'non-sugar' ? 'sugar free' : normalizedType;
+
+      // Find or create Category by name
+      let category = await Category.findOne({ name: new RegExp(`^${categoryType}$`, 'i') });
+      if (!category) {
+        category = new Category({ name: categoryType, slug: categoryType.replace(/\s+/g, '-') });
+        await category.save();
+      }
+      productData.category = category._id;
+      productData.categoryType = categoryType;
+    }
+
     const product = new Product(productData);
     await product.save();
 
@@ -392,6 +408,19 @@ const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
     const updateData = req.body;
+
+    // Normalize category if only categoryType provided
+    if (updateData.categoryType && !updateData.category) {
+      const normalizedType = String(updateData.categoryType).toLowerCase().trim();
+      const categoryType = normalizedType === 'nonsugar' || normalizedType === 'non-sugar' ? 'sugar free' : normalizedType;
+      let category = await Category.findOne({ name: new RegExp(`^${categoryType}$`, 'i') });
+      if (!category) {
+        category = new Category({ name: categoryType, slug: categoryType.replace(/\s+/g, '-') });
+        await category.save();
+      }
+      updateData.category = category._id;
+      updateData.categoryType = categoryType;
+    }
 
     const product = await Product.findByIdAndUpdate(
       id,

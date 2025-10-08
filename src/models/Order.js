@@ -248,7 +248,7 @@ const orderSchema = new mongoose.Schema({
 });
 
 // Indexes
-orderSchema.index({ orderNumber: 1 });
+// Note: `unique: true` on `orderNumber` already creates an index
 orderSchema.index({ 'customer.userId': 1 });
 orderSchema.index({ 'customer.guestInfo.email': 1 });
 orderSchema.index({ status: 1 });
