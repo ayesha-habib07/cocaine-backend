@@ -258,8 +258,17 @@ orderSchema.index({ createdAt: -1 });
 // Pre-save middleware to generate order number
 orderSchema.pre('save', async function(next) {
   if (this.isNew && !this.orderNumber) {
-    const count = await this.constructor.countDocuments();
-    this.orderNumber = `ORD-${Date.now()}-${String(count + 1).padStart(4, '0')}`;
+    // Generate order number in format HB-****** ensuring uniqueness
+    let unique = false;
+    let candidate;
+    while (!unique) {
+      const rand = Math.floor(100000 + Math.random() * 900000); // 6 digits
+      candidate = `HB-${rand}`;
+      // eslint-disable-next-line no-await-in-loop
+      const exists = await this.constructor.exists({ orderNumber: candidate });
+      if (!exists) unique = true;
+    }
+    this.orderNumber = candidate;
   }
   next();
 });

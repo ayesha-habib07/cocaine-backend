@@ -296,6 +296,28 @@ const updateOrderStatus = async (req, res) => {
   }
 };
 
+// Set or update shipping tracking number
+const setOrderTracking = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { trackingNumber } = req.body;
+
+    const order = await Order.findByIdAndUpdate(
+      id,
+      { 'shipping.trackingNumber': trackingNumber },
+      { new: true }
+    );
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    res.json({ success: true, message: 'Tracking number updated', data: { order } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to update tracking', error: error.message });
+  }
+};
+
 // Get all products
 const getProducts = async (req, res) => {
   try {
@@ -594,6 +616,7 @@ module.exports = {
   getOrders,
   getOrder,
   updateOrderStatus,
+  setOrderTracking,
   getProducts,
   getProduct,
   createProduct,

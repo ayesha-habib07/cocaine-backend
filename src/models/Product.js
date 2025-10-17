@@ -64,17 +64,41 @@ const productSchema = new mongoose.Schema({
     }
   },
 
-  // Pack Pricing
+  // Pack Pricing - Different pack sizes with different pricing tiers
   packPricing: {
-    sixPack: {
-      type: Number,
-      min: [0, 'Price cannot be negative'],
-      default: 0
+    twelvePackCarton: {
+      distributor: {
+        type: Number,
+        min: [0, 'Price cannot be negative'],
+        default: 0
+      },
+      wholesale: {
+        type: Number,
+        min: [0, 'Price cannot be negative'],
+        default: 0
+      },
+      retail: {
+        type: Number,
+        min: [0, 'Price cannot be negative'],
+        default: 0
+      }
     },
-    twelvePack: {
-      type: Number,
-      min: [0, 'Price cannot be negative'],
-      default: 0
+    twentyFourPackCarton: {
+      distributor: {
+        type: Number,
+        min: [0, 'Price cannot be negative'],
+        default: 0
+      },
+      wholesale: {
+        type: Number,
+        min: [0, 'Price cannot be negative'],
+        default: 0
+      },
+      retail: {
+        type: Number,
+        min: [0, 'Price cannot be negative'],
+        default: 0
+      }
     }
   },
 
@@ -254,6 +278,22 @@ productSchema.methods.getPrice = function(userType = 'retail') {
   const pricingTier = userType === 'distributor' ? 'distributor' : 
                      userType === 'wholesaler' ? 'wholesale' : 'retail';
   return this.pricing[pricingTier];
+};
+
+// Instance method to get pack price based on user type and pack size
+productSchema.methods.getPackPrice = function(packSize, userType = 'retail') {
+  const pricingTier = userType === 'distributor' ? 'distributor' : 
+                     userType === 'wholesaler' ? 'wholesale' : 'retail';
+  
+  if (packSize === 'twelvePackCarton' && this.packPricing.twelvePackCarton) {
+    return this.packPricing.twelvePackCarton[pricingTier] || 0;
+  }
+  
+  if (packSize === 'twentyFourPackCarton' && this.packPricing.twentyFourPackCarton) {
+    return this.packPricing.twentyFourPackCarton[pricingTier] || 0;
+  }
+  
+  return 0;
 };
 
 // Instance method to check if product is in stock

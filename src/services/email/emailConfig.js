@@ -1,15 +1,45 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
-// Create reusable transporter object using Gmail SMTP
+// Create reusable transporter object with support for custom SMTP or Gmail
 const createTransporter = () => {
-  return nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.GMAIL_USER, // Your Gmail address
-      pass: process.env.GMAIL_APP_PASSWORD // Your Gmail App Password (not regular password)
-    }
-  });
+  const {
+    SMTP_HOST,
+    SMTP_PORT,
+    SMTP_SECURE,
+    SMTP_USER,
+    SMTP_PASSWORD,
+    GMAIL_USER,
+    GMAIL_APP_PASSWORD
+  } = process.env;
+
+  // Prefer custom SMTP if host is provided
+  if (SMTP_HOST) {
+    const port = SMTP_PORT ? parseInt(SMTP_PORT, 10) : 587;
+    const secure = typeof SMTP_SECURE === 'string'
+      ? SMTP_SECURE.toLowerCase() === 'true'
+      : port === 465; // default secure for 465
+
+    return nodemailer.createTransport({
+      host: SMTP_HOST,
+      port,
+      secure,
+      auth: SMTP_USER && SMTP_PASSWORD ? { user: SMTP_USER, pass: SMTP_PASSWORD } : undefined
+    });
+  }
+
+  // Fallback to Gmail service if configured
+  if (GMAIL_USER && GMAIL_APP_PASSWORD) {
+    return nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: GMAIL_USER,
+        pass: GMAIL_APP_PASSWORD
+      }
+    });
+  }
+
+  throw new Error('Email transport not configured. Provide SMTP_HOST (and credentials) or GMAIL_USER/GMAIL_APP_PASSWORD.');
 };
 
 // Verify transporter configuration

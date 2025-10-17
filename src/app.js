@@ -20,6 +20,7 @@ const adminRoutes = require('./routes/admin');
 const blogRoutes = require('./routes/blogs');
 const paymentRoutes = require('./routes/payments');
 const distributorRoutes = require('./routes/distributors');
+const newsletterRoutes = require('./routes/newsletter');
 
 const app = express();
 
@@ -29,7 +30,13 @@ connectDB();
 // Security middleware
 app.use(helmet());
 app.use(cors({
-  origin: config.frontendUrl,
+  origin: [
+    config.frontendUrl,
+    'http://localhost:3000',
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:5175'
+  ],
   credentials: true
 }));
 
@@ -74,6 +81,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/distributors', distributorRoutes);
+app.use('/api/newsletter', newsletterRoutes);
 
 // Error handling middleware
 app.use(notFound);

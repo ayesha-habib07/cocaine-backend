@@ -20,10 +20,12 @@ class EmailService {
    */
   async sendEmail(to, subject, html, text = null) {
     try {
+      const fromName = process.env.EMAIL_FROM_NAME || 'Cocaine Store';
+      const fromAddress = process.env.EMAIL_FROM_ADDRESS || process.env.SMTP_USER || process.env.GMAIL_USER;
       const mailOptions = {
         from: {
-          name: 'Cocaine Store',
-          address: process.env.GMAIL_USER
+          name: fromName,
+          address: fromAddress
         },
         to,
         subject,

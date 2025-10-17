@@ -16,6 +16,10 @@ const getProducts = async (req, res) => {
       sortOrder = 'desc'
     } = req.query;
 
+    // Validate and sanitize pagination parameters
+    const pageNum = Math.max(1, parseInt(page));
+    const limitNum = Math.max(1, parseInt(limit)); // Ensure limit is at least 1
+
     // Build filter object
     const filter = { isActive: true, status: 'active' };
     
@@ -45,8 +49,8 @@ const getProducts = async (req, res) => {
     const products = await Product.find(filter)
       .populate('category', 'name slug')
       .sort(sort)
-      .limit(limit * 1)
-      .skip((page - 1) * limit)
+      .limit(limitNum)
+      .skip((pageNum - 1) * limitNum)
       .lean();
 
     // Adjust pricing based on user role
@@ -57,7 +61,10 @@ const getProducts = async (req, res) => {
       ...product,
       currentPrice: product.pricing[pricingTier],
       pricingTier,
-      packPricing: product.packPricing || { sixPack: 0, twelvePack: 0 }
+      packPricing: product.packPricing || { 
+        twelvePackCarton: { distributor: 0, wholesale: 0, retail: 0 },
+        twentyFourPackCarton: { distributor: 0, wholesale: 0, retail: 0 }
+      }
     }));
 
     const total = await Product.countDocuments(filter);
@@ -67,11 +74,11 @@ const getProducts = async (req, res) => {
       data: {
         products: adjustedProducts,
         pagination: {
-          currentPage: parseInt(page),
-          totalPages: Math.ceil(total / limit),
+          currentPage: pageNum,
+          totalPages: Math.ceil(total / limitNum),
           totalProducts: total,
-          hasNext: page < Math.ceil(total / limit),
-          hasPrev: page > 1
+          hasNext: pageNum < Math.ceil(total / limitNum),
+          hasPrev: pageNum > 1
         }
       }
     });
@@ -110,7 +117,10 @@ const getProduct = async (req, res) => {
       ...product.toObject(),
       currentPrice: product.pricing[pricingTier],
       pricingTier,
-      packPricing: product.packPricing || { sixPack: 0, twelvePack: 0 }
+      packPricing: product.packPricing || { 
+        twelvePackCarton: { distributor: 0, wholesale: 0, retail: 0 },
+        twentyFourPackCarton: { distributor: 0, wholesale: 0, retail: 0 }
+      }
     };
 
     res.json({
