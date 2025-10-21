@@ -47,7 +47,7 @@ const blogSchema = new mongoose.Schema({
   author: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'Author is required']
+    required: false // Made optional since all blogs are written by admin
   },
   
   // Status and Publishing

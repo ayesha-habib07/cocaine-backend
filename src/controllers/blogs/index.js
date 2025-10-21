@@ -95,7 +95,7 @@ const getBlogCategories = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: categories
+    data: categories.map(cat => cat._id) // Return just the category names
   });
 });
 
@@ -112,7 +112,7 @@ const getBlogTags = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: tags
+    data: tags.map(tag => tag._id) // Return just the tag names
   });
 });
 
