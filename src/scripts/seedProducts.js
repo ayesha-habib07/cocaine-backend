@@ -30,8 +30,11 @@ async function run() {
       size: '12 OZ',
       category: sugar._id,
       categoryType: 'sugar',
-      pricing: { distributor: 18, wholesale: 20, retail: 24 },
-      packPricing: { sixPack: 14.4, twelvePack: 24.0 },
+      pricing: { 
+        distributor: { '12pack': 8, '24pack': 15 },
+        wholesale: { '12pack': 9, '24pack': 17 },
+        retail: { '12pack': 11, '24pack': 20 }
+      },
       sku: '1PK-SGR-SPICY',
       stock: 500,
       imageAssets: {
@@ -61,8 +64,11 @@ async function run() {
       size: '12 OZ',
       category: sugar._id,
       categoryType: 'sugar',
-      pricing: { distributor: 18, wholesale: 20, retail: 24 },
-      packPricing: { sixPack: 14.4, twelvePack: 24.0 },
+      pricing: { 
+        distributor: { '12pack': 8, '24pack': 15 },
+        wholesale: { '12pack': 9, '24pack': 17 },
+        retail: { '12pack': 11, '24pack': 20 }
+      },
       sku: '12PK-SGR-MXDBRY',
       stock: 500,
       imageAssets: {
@@ -92,8 +98,11 @@ async function run() {
       size: '12 OZ',
       category: sugar._id,
       categoryType: 'sugar',
-      pricing: { distributor: 18, wholesale: 20, retail: 24 },
-      packPricing: { sixPack: 14.4, twelvePack: 24.0 },
+      pricing: { 
+        distributor: { '12pack': 8, '24pack': 15 },
+        wholesale: { '12pack': 9, '24pack': 17 },
+        retail: { '12pack': 11, '24pack': 20 }
+      },
       sku: '6O-9Z3U-SN64',
       stock: 500,
       imageAssets: {
@@ -123,8 +132,11 @@ async function run() {
       size: '12 OZ',
       category: sugarFree._id,
       categoryType: 'sugar free',
-      pricing: { distributor: 18, wholesale: 20, retail: 24 },
-      packPricing: { sixPack: 14.4, twelvePack: 24.0 },
+      pricing: { 
+        distributor: { '12pack': 8, '24pack': 15 },
+        wholesale: { '12pack': 9, '24pack': 17 },
+        retail: { '12pack': 11, '24pack': 20 }
+      },
       sku: '1PK-SGRFREE-PINA',
       stock: 500,
       imageAssets: {
@@ -154,8 +166,11 @@ async function run() {
       size: '12 OZ',
       category: sugarFree._id,
       categoryType: 'sugar free',
-      pricing: { distributor: 18, wholesale: 20, retail: 24 },
-      packPricing: { sixPack: 14.4, twelvePack: 24.0 },
+      pricing: { 
+        distributor: { '12pack': 8, '24pack': 15 },
+        wholesale: { '12pack': 9, '24pack': 17 },
+        retail: { '12pack': 11, '24pack': 20 }
+      },
       sku: '1PK-SGRFREE-WTRMLN',
       stock: 500,
       imageAssets: {
@@ -185,8 +200,11 @@ async function run() {
       size: '12 OZ',
       category: sugarFree._id,
       categoryType: 'sugar free',
-      pricing: { distributor: 18, wholesale: 20, retail: 24 },
-      packPricing: { sixPack: 14.4, twelvePack: 24.0 },
+      pricing: { 
+        distributor: { '12pack': 8, '24pack': 15 },
+        wholesale: { '12pack': 9, '24pack': 17 },
+        retail: { '12pack': 11, '24pack': 20 }
+      },
       sku: '12PK-SGRFREE-CITRUS',
       stock: 500,
       imageAssets: {

@@ -1,16 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const squareController = require('../controllers/payments/squareController');
-const squareTestController = require('../controllers/payments/squareTestController');
-const { authenticate, authorize } = require('../middleware/auth');
+const { processPayment, getPaymentStatus } = require('../controllers/payments/squareController');
 
 // Square payment routes
-router.post('/square/process', squareController.processPayment);
-router.get('/square/status/:paymentId', squareController.getPaymentStatus);
-router.post('/square/refund', authenticate, authorize('admin'), squareController.refundPayment);
-router.post('/square/webhook', squareController.handleWebhook);
-
-// Square test routes (for debugging)
-router.get('/square/test-connectivity', authenticate, authorize('admin'), squareTestController.testSquareConnectivity);
+router.post('/square/process', processPayment);
+router.get('/square/status/:paymentId', getPaymentStatus);
 
 module.exports = router;

@@ -45,22 +45,43 @@ const productSchema = new mongoose.Schema({
     required: [true, 'Category type is required']
   },
 
-  // Pricing - Different prices for different user types
+  // Pricing - Different prices for different user types and pack sizes
   pricing: {
     distributor: {
-      type: Number,
-      required: [true, 'Distributor price is required'],
-      min: [0, 'Price cannot be negative']
+      '12pack': {
+        type: Number,
+        required: [true, 'Distributor 12-pack price is required'],
+        min: [0, 'Price cannot be negative']
+      },
+      '24pack': {
+        type: Number,
+        required: [true, 'Distributor 24-pack price is required'],
+        min: [0, 'Price cannot be negative']
+      }
     },
     wholesale: {
-      type: Number,
-      required: [true, 'Wholesale price is required'],
-      min: [0, 'Price cannot be negative']
+      '12pack': {
+        type: Number,
+        required: [true, 'Wholesale 12-pack price is required'],
+        min: [0, 'Price cannot be negative']
+      },
+      '24pack': {
+        type: Number,
+        required: [true, 'Wholesale 24-pack price is required'],
+        min: [0, 'Price cannot be negative']
+      }
     },
     retail: {
-      type: Number,
-      required: [true, 'Retail price is required'],
-      min: [0, 'Price cannot be negative']
+      '12pack': {
+        type: Number,
+        required: [true, 'Retail 12-pack price is required'],
+        min: [0, 'Price cannot be negative']
+      },
+      '24pack': {
+        type: Number,
+        required: [true, 'Retail 24-pack price is required'],
+        min: [0, 'Price cannot be negative']
+      }
     }
   },
 
@@ -273,11 +294,12 @@ productSchema.pre('save', function(next) {
   next();
 });
 
-// Instance method to get price based on user type
-productSchema.methods.getPrice = function(userType = 'retail') {
+// Instance method to get price based on user type and pack size
+productSchema.methods.getPrice = function(userType = 'retail', packSize = '12pack') {
   const pricingTier = userType === 'distributor' ? 'distributor' : 
                      userType === 'wholesaler' ? 'wholesale' : 'retail';
-  return this.pricing[pricingTier];
+  
+  return this.pricing[pricingTier][packSize] || 0;
 };
 
 // Instance method to get pack price based on user type and pack size

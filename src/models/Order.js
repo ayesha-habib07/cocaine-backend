@@ -198,6 +198,14 @@ const orderSchema = new mongoose.Schema({
       type: String,
       trim: true
     },
+    squarePaymentId: {
+      type: String,
+      trim: true
+    },
+    squarePaymentStatus: {
+      type: String,
+      enum: ['PENDING', 'COMPLETED', 'FAILED', 'CANCELED']
+    },
     paidAt: Date,
     refundedAt: Date,
     refundAmount: {

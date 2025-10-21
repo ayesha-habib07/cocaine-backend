@@ -57,15 +57,31 @@ const getProducts = async (req, res) => {
     const userRole = req.user?.role || USER_ROLES.GUEST;
     const pricingTier = PRICING_TIERS[userRole] || 'retail';
     
-    const adjustedProducts = products.map(product => ({
-      ...product,
-      currentPrice: product.pricing[pricingTier],
-      pricingTier,
-      packPricing: product.packPricing || { 
-        twelvePackCarton: { distributor: 0, wholesale: 0, retail: 0 },
-        twentyFourPackCarton: { distributor: 0, wholesale: 0, retail: 0 }
+    const adjustedProducts = products.map(product => {
+      // Create simplified pricing structure for frontend
+      const simplifiedPricing = {
+        distributor: product.pricing.distributor,
+        wholesale: product.pricing.wholesale,
+        retail: product.pricing.retail
+      };
+      
+      // Handle both old and new pricing structures for currentPrice
+      let currentPrice = 0;
+      if (typeof product.pricing.retail === 'object' && product.pricing.retail['12pack']) {
+        // New nested structure
+        currentPrice = product.pricing.retail['12pack'];
+      } else if (typeof product.pricing.retail === 'number') {
+        // Old flat structure
+        currentPrice = product.pricing.retail;
       }
-    }));
+      
+      return {
+        ...product,
+        pricing: simplifiedPricing,
+        pricingTier,
+        currentPrice
+      };
+    });
 
     const total = await Product.countDocuments(filter);
 
@@ -113,14 +129,30 @@ const getProduct = async (req, res) => {
     const userRole = req.user?.role || USER_ROLES.GUEST;
     const pricingTier = PRICING_TIERS[userRole] || 'retail';
     
+    const baseRetailPrice = product.pricing.retail;
+    
+    // Create simplified pricing structure for frontend
+    const simplifiedPricing = {
+      distributor: product.pricing.distributor,
+      wholesale: product.pricing.wholesale,
+      retail: product.pricing.retail
+    };
+    
+    // Handle both old and new pricing structures for currentPrice
+    let currentPrice = 0;
+    if (typeof product.pricing.retail === 'object' && product.pricing.retail['12pack']) {
+      // New nested structure
+      currentPrice = product.pricing.retail['12pack'];
+    } else if (typeof product.pricing.retail === 'number') {
+      // Old flat structure
+      currentPrice = product.pricing.retail;
+    }
+    
     const adjustedProduct = {
       ...product.toObject(),
-      currentPrice: product.pricing[pricingTier],
+      pricing: simplifiedPricing,
       pricingTier,
-      packPricing: product.packPricing || { 
-        twelvePackCarton: { distributor: 0, wholesale: 0, retail: 0 },
-        twentyFourPackCarton: { distributor: 0, wholesale: 0, retail: 0 }
-      }
+      currentPrice
     };
 
     res.json({
@@ -249,11 +281,31 @@ const getProductsByCategory = async (req, res) => {
     const userRole = req.user?.role || USER_ROLES.GUEST;
     const pricingTier = PRICING_TIERS[userRole] || 'retail';
     
-    const adjustedProducts = products.map(product => ({
-      ...product,
-      currentPrice: product.pricing[pricingTier],
-      pricingTier
-    }));
+    const adjustedProducts = products.map(product => {
+      // Create simplified pricing structure for frontend
+      const simplifiedPricing = {
+        distributor: product.pricing.distributor,
+        wholesale: product.pricing.wholesale,
+        retail: product.pricing.retail
+      };
+      
+      // Handle both old and new pricing structures for currentPrice
+      let currentPrice = 0;
+      if (typeof product.pricing.retail === 'object' && product.pricing.retail['12pack']) {
+        // New nested structure
+        currentPrice = product.pricing.retail['12pack'];
+      } else if (typeof product.pricing.retail === 'number') {
+        // Old flat structure
+        currentPrice = product.pricing.retail;
+      }
+      
+      return {
+        ...product,
+        pricing: simplifiedPricing,
+        pricingTier,
+        currentPrice
+      };
+    });
 
     const total = await Product.countDocuments({ 
       category: categoryId, 
@@ -295,11 +347,31 @@ const getFeaturedProducts = async (req, res) => {
     const userRole = req.user?.role || USER_ROLES.GUEST;
     const pricingTier = PRICING_TIERS[userRole] || 'retail';
     
-    const adjustedProducts = products.map(product => ({
-      ...product,
-      currentPrice: product.pricing[pricingTier],
-      pricingTier
-    }));
+    const adjustedProducts = products.map(product => {
+      // Create simplified pricing structure for frontend
+      const simplifiedPricing = {
+        distributor: product.pricing.distributor,
+        wholesale: product.pricing.wholesale,
+        retail: product.pricing.retail
+      };
+      
+      // Handle both old and new pricing structures for currentPrice
+      let currentPrice = 0;
+      if (typeof product.pricing.retail === 'object' && product.pricing.retail['12pack']) {
+        // New nested structure
+        currentPrice = product.pricing.retail['12pack'];
+      } else if (typeof product.pricing.retail === 'number') {
+        // Old flat structure
+        currentPrice = product.pricing.retail;
+      }
+      
+      return {
+        ...product,
+        pricing: simplifiedPricing,
+        pricingTier,
+        currentPrice
+      };
+    });
 
     res.json({
       success: true,
@@ -346,11 +418,31 @@ const searchProducts = async (req, res) => {
     const userRole = req.user?.role || USER_ROLES.GUEST;
     const pricingTier = PRICING_TIERS[userRole] || 'retail';
     
-    const adjustedProducts = products.map(product => ({
-      ...product,
-      currentPrice: product.pricing[pricingTier],
-      pricingTier
-    }));
+    const adjustedProducts = products.map(product => {
+      // Create simplified pricing structure for frontend
+      const simplifiedPricing = {
+        distributor: product.pricing.distributor,
+        wholesale: product.pricing.wholesale,
+        retail: product.pricing.retail
+      };
+      
+      // Handle both old and new pricing structures for currentPrice
+      let currentPrice = 0;
+      if (typeof product.pricing.retail === 'object' && product.pricing.retail['12pack']) {
+        // New nested structure
+        currentPrice = product.pricing.retail['12pack'];
+      } else if (typeof product.pricing.retail === 'number') {
+        // Old flat structure
+        currentPrice = product.pricing.retail;
+      }
+      
+      return {
+        ...product,
+        pricing: simplifiedPricing,
+        pricingTier,
+        currentPrice
+      };
+    });
 
     const total = await Product.countDocuments(filter);
 

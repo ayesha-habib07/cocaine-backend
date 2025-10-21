@@ -1,6 +1,6 @@
 const Order = require('../../models/Order');
 const Product = require('../../models/Product');
-const { ORDER_STATUS, PAYMENT_STATUS } = require('../../types/order');
+const { ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHODS } = require('../../types/order');
 const { PRICING_TIERS, USER_ROLES } = require('../../types/user');
 
 // Create order (for both registered and guest users)
@@ -75,23 +75,70 @@ const createOrder = async (req, res) => {
 
     // Calculate totals
     const tax = orderData.tax || 0;
-    const shipping = orderData.shipping || 0;
+    const shippingFee = orderData.shippingFee || 0;
     const discount = orderData.discount || 0;
-    const total = subtotal + tax + shipping - discount;
+    const total = subtotal + tax + shippingFee - discount;
+
+    // Generate order number
+    const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+
+    // Transform shipping and billing data to match model schema
+    const shippingData = {
+      method: orderData.shippingMethod || 'standard',
+      address: {
+        firstName: orderData.shipping.firstName || orderData.customer.firstName,
+        lastName: orderData.shipping.lastName || orderData.customer.lastName,
+        street: orderData.shipping.address,
+        city: orderData.shipping.city,
+        state: orderData.shipping.state,
+        zipCode: orderData.shipping.zipCode,
+        country: orderData.shipping.country || 'US',
+        phone: orderData.shipping.phone || orderData.customer.phone
+      }
+    };
+
+    const billingData = {
+      address: {
+        firstName: orderData.billing.firstName || orderData.customer.firstName,
+        lastName: orderData.billing.lastName || orderData.customer.lastName,
+        street: orderData.billing.address,
+        city: orderData.billing.city,
+        state: orderData.billing.state,
+        zipCode: orderData.billing.zipCode,
+        country: orderData.billing.country || 'US',
+        phone: orderData.billing.phone || orderData.customer.phone
+      },
+      sameAsShipping: orderData.sameAsShipping || false
+    };
 
     // Create order
     const order = new Order({
-      ...orderData,
+      orderNumber,
       customer: customerInfo,
       items: validatedItems,
       pricing: {
         subtotal,
         tax,
-        shipping,
+        shipping: shippingFee,
         discount,
         total
-      }
+      },
+      shipping: shippingData,
+      billing: billingData,
+      payment: {
+        method: PAYMENT_METHODS.CREDIT_CARD,
+        status: PAYMENT_STATUS.PENDING
+      },
+      status: ORDER_STATUS.PENDING
     });
+
+    // Handle Square payment if provided
+    if (orderData.payment?.squarePaymentId) {
+      order.payment.squarePaymentId = orderData.payment.squarePaymentId;
+      order.payment.status = PAYMENT_STATUS.COMPLETED;
+      order.payment.paidAt = new Date();
+      order.payment.squarePaymentStatus = 'COMPLETED';
+    }
 
     await order.save();
 
