@@ -27,7 +27,7 @@ const getDashboard = async (req, res) => {
         .limit(5),
       Product.find({ 
         isActive: true, 
-        $expr: { $lte: ['$stock', '$minStockLevel'] } 
+        $expr: { $lte: ['$stock', 5] } // Use hardcoded value instead of minStockLevel
       }).limit(5)
     ]);
 
@@ -315,6 +315,48 @@ const setOrderTracking = async (req, res) => {
     res.json({ success: true, message: 'Tracking number updated', data: { order } });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to update tracking', error: error.message });
+  }
+};
+
+// Update order number
+const updateOrderNumber = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { orderNumber } = req.body;
+
+    if (!orderNumber || orderNumber.trim() === '') {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Order number is required' 
+      });
+    }
+
+    // Check if order number already exists
+    const existingOrder = await Order.findOne({ 
+      orderNumber: orderNumber.trim(),
+      _id: { $ne: id }
+    });
+
+    if (existingOrder) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Order number already exists' 
+      });
+    }
+
+    const order = await Order.findByIdAndUpdate(
+      id,
+      { orderNumber: orderNumber.trim() },
+      { new: true }
+    );
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    res.json({ success: true, message: 'Order number updated', data: { order } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to update order number', error: error.message });
   }
 };
 
@@ -617,6 +659,7 @@ module.exports = {
   getOrder,
   updateOrderStatus,
   setOrderTracking,
+  updateOrderNumber,
   getProducts,
   getProduct,
   createProduct,

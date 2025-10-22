@@ -265,13 +265,13 @@ orderSchema.index({ createdAt: -1 });
 
 // Pre-save middleware to generate order number
 orderSchema.pre('save', async function(next) {
-  if (this.isNew && !this.orderNumber) {
-    // Generate order number in format HB-****** ensuring uniqueness
+  if (this.isNew && (!this.orderNumber || this.orderNumber === 'TEMP')) {
+    // Generate order number in format COCAINE-******* ensuring uniqueness
     let unique = false;
     let candidate;
     while (!unique) {
-      const rand = Math.floor(100000 + Math.random() * 900000); // 6 digits
-      candidate = `HB-${rand}`;
+      const rand = Math.floor(1000000 + Math.random() * 9000000); // 7 digits
+      candidate = `COCAINE-${rand}`;
       // eslint-disable-next-line no-await-in-loop
       const exists = await this.constructor.exists({ orderNumber: candidate });
       if (!exists) unique = true;

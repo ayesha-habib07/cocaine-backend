@@ -85,43 +85,6 @@ const productSchema = new mongoose.Schema({
     }
   },
 
-  // Pack Pricing - Different pack sizes with different pricing tiers
-  packPricing: {
-    twelvePackCarton: {
-      distributor: {
-        type: Number,
-        min: [0, 'Price cannot be negative'],
-        default: 0
-      },
-      wholesale: {
-        type: Number,
-        min: [0, 'Price cannot be negative'],
-        default: 0
-      },
-      retail: {
-        type: Number,
-        min: [0, 'Price cannot be negative'],
-        default: 0
-      }
-    },
-    twentyFourPackCarton: {
-      distributor: {
-        type: Number,
-        min: [0, 'Price cannot be negative'],
-        default: 0
-      },
-      wholesale: {
-        type: Number,
-        min: [0, 'Price cannot be negative'],
-        default: 0
-      },
-      retail: {
-        type: Number,
-        min: [0, 'Price cannot be negative'],
-        default: 0
-      }
-    }
-  },
 
   // Inventory
   sku: {
@@ -137,15 +100,15 @@ const productSchema = new mongoose.Schema({
     min: [0, 'Stock cannot be negative'],
     default: 0
   },
-  minStockLevel: {
-    type: Number,
-    default: 5,
-    min: [0, 'Minimum stock level cannot be negative']
-  },
-  maxStockLevel: {
-    type: Number,
-    min: [0, 'Maximum stock level cannot be negative']
-  },
+  // minStockLevel: {
+  //   type: Number,
+  //   default: 5,
+  //   min: [0, 'Minimum stock level cannot be negative']
+  // },
+  // maxStockLevel: {
+  //   type: Number,
+  //   min: [0, 'Maximum stock level cannot be negative']
+  // },
 
   // Product Status
   status: {
@@ -157,10 +120,10 @@ const productSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
-  isFeatured: {
-    type: Boolean,
-    default: false
-  },
+  // isFeatured: {
+  //   type: Boolean,
+  //   default: false
+  // },
 
   // Images
   images: [{
@@ -239,36 +202,36 @@ const productSchema = new mongoose.Schema({
     default: 0,
     min: [0, 'Total sold cannot be negative']
   },
-  averageRating: {
-    type: Number,
-    default: 0,
-    min: [0, 'Average rating cannot be less than 0'],
-    max: [5, 'Average rating cannot be more than 5']
-  },
-  reviewCount: {
-    type: Number,
-    default: 0,
-    min: [0, 'Review count cannot be negative']
-  },
+  // averageRating: {
+  //   type: Number,
+  //   default: 0,
+  //   min: [0, 'Average rating cannot be less than 0'],
+  //   max: [5, 'Average rating cannot be more than 5']
+  // },
+  // reviewCount: {
+  //   type: Number,
+  //   default: 0,
+  //   min: [0, 'Review count cannot be negative']
+  // },
 
   // Discount Information
-  discount: {
-    type: {
-      type: String,
-      enum: ['percentage', 'fixed'],
-      default: 'percentage'
-    },
-    value: {
-      type: Number,
-      min: [0, 'Discount value cannot be negative']
-    },
-    startDate: Date,
-    endDate: Date,
-    isActive: {
-      type: Boolean,
-      default: false
-    }
-  }
+  // discount: {
+  //   type: {
+  //     type: String,
+  //     enum: ['percentage', 'fixed'],
+  //     default: 'percentage'
+  //   },
+  //   value: {
+  //     type: Number,
+  //     min: [0, 'Discount value cannot be negative']
+  //   },
+  //   startDate: Date,
+  //   endDate: Date,
+  //   isActive: {
+  //     type: Boolean,
+  //     default: false
+  //   }
+  // }
 }, {
   timestamps: true
 });
@@ -302,21 +265,6 @@ productSchema.methods.getPrice = function(userType = 'retail', packSize = '12pac
   return this.pricing[pricingTier][packSize] || 0;
 };
 
-// Instance method to get pack price based on user type and pack size
-productSchema.methods.getPackPrice = function(packSize, userType = 'retail') {
-  const pricingTier = userType === 'distributor' ? 'distributor' : 
-                     userType === 'wholesaler' ? 'wholesale' : 'retail';
-  
-  if (packSize === 'twelvePackCarton' && this.packPricing.twelvePackCarton) {
-    return this.packPricing.twelvePackCarton[pricingTier] || 0;
-  }
-  
-  if (packSize === 'twentyFourPackCarton' && this.packPricing.twentyFourPackCarton) {
-    return this.packPricing.twentyFourPackCarton[pricingTier] || 0;
-  }
-  
-  return 0;
-};
 
 // Instance method to check if product is in stock
 productSchema.methods.isInStock = function() {

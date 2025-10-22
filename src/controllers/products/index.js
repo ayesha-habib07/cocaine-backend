@@ -65,12 +65,13 @@ const getProducts = async (req, res) => {
         retail: product.pricing.retail
       };
       
-      // Handle both old and new pricing structures for currentPrice
+      // Extract current price from standardized pricing structure
+      // Handle both nested structure (new) and flat structure (old)
       let currentPrice = 0;
-      if (typeof product.pricing.retail === 'object' && product.pricing.retail['12pack']) {
+      if (typeof product.pricing?.retail === 'object' && product.pricing.retail['12pack']) {
         // New nested structure
         currentPrice = product.pricing.retail['12pack'];
-      } else if (typeof product.pricing.retail === 'number') {
+      } else if (typeof product.pricing?.retail === 'number') {
         // Old flat structure
         currentPrice = product.pricing.retail;
       }
@@ -289,12 +290,13 @@ const getProductsByCategory = async (req, res) => {
         retail: product.pricing.retail
       };
       
-      // Handle both old and new pricing structures for currentPrice
+      // Extract current price from standardized pricing structure
+      // Handle both nested structure (new) and flat structure (old)
       let currentPrice = 0;
-      if (typeof product.pricing.retail === 'object' && product.pricing.retail['12pack']) {
+      if (typeof product.pricing?.retail === 'object' && product.pricing.retail['12pack']) {
         // New nested structure
         currentPrice = product.pricing.retail['12pack'];
-      } else if (typeof product.pricing.retail === 'number') {
+      } else if (typeof product.pricing?.retail === 'number') {
         // Old flat structure
         currentPrice = product.pricing.retail;
       }
@@ -355,12 +357,13 @@ const getFeaturedProducts = async (req, res) => {
         retail: product.pricing.retail
       };
       
-      // Handle both old and new pricing structures for currentPrice
+      // Extract current price from standardized pricing structure
+      // Handle both nested structure (new) and flat structure (old)
       let currentPrice = 0;
-      if (typeof product.pricing.retail === 'object' && product.pricing.retail['12pack']) {
+      if (typeof product.pricing?.retail === 'object' && product.pricing.retail['12pack']) {
         // New nested structure
         currentPrice = product.pricing.retail['12pack'];
-      } else if (typeof product.pricing.retail === 'number') {
+      } else if (typeof product.pricing?.retail === 'number') {
         // Old flat structure
         currentPrice = product.pricing.retail;
       }
@@ -426,12 +429,13 @@ const searchProducts = async (req, res) => {
         retail: product.pricing.retail
       };
       
-      // Handle both old and new pricing structures for currentPrice
+      // Extract current price from standardized pricing structure
+      // Handle both nested structure (new) and flat structure (old)
       let currentPrice = 0;
-      if (typeof product.pricing.retail === 'object' && product.pricing.retail['12pack']) {
+      if (typeof product.pricing?.retail === 'object' && product.pricing.retail['12pack']) {
         // New nested structure
         currentPrice = product.pricing.retail['12pack'];
-      } else if (typeof product.pricing.retail === 'number') {
+      } else if (typeof product.pricing?.retail === 'number') {
         // Old flat structure
         currentPrice = product.pricing.retail;
       }

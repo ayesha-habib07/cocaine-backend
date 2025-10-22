@@ -12,6 +12,7 @@ const {
   getOrder,
   updateOrderStatus,
   setOrderTracking,
+  updateOrderNumber,
   getProducts,
   getProduct,
   createProduct,
@@ -57,6 +58,7 @@ router.get('/orders', getOrders);
 router.get('/orders/:id', getOrder);
 router.put('/orders/:id/status', updateOrderStatus);
 router.put('/orders/:id/tracking', setOrderTracking);
+router.put('/orders/:id/order-number', updateOrderNumber);
 
 // Product management
 router.get('/products', getProducts);

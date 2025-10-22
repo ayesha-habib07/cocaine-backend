@@ -79,9 +79,6 @@ const createOrder = async (req, res) => {
     const discount = orderData.discount || 0;
     const total = subtotal + tax + shippingFee - discount;
 
-    // Generate order number
-    const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-
     // Transform shipping and billing data to match model schema
     const shippingData = {
       method: orderData.shippingMethod || 'standard',
@@ -113,7 +110,6 @@ const createOrder = async (req, res) => {
 
     // Create order
     const order = new Order({
-      orderNumber,
       customer: customerInfo,
       items: validatedItems,
       pricing: {

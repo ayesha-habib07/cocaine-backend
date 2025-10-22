@@ -228,11 +228,18 @@ async function run() {
   ];
 
   for (const p of seedProducts) {
-    const existing = await Product.findOne({ slug: p.slug });
-    if (existing) {
-      await Product.updateOne({ _id: existing._id }, p);
-    } else {
-      await Product.create(p);
+    try {
+      const existing = await Product.findOne({ slug: p.slug });
+      if (existing) {
+        console.log(`Updating existing product: ${p.name}`);
+        await Product.updateOne({ _id: existing._id }, p);
+      } else {
+        console.log(`Creating new product: ${p.name}`);
+        const newProduct = await Product.create(p);
+        console.log(`Created product with ID: ${newProduct._id}`);
+      }
+    } catch (error) {
+      console.error(`Error processing product ${p.name}:`, error.message);
     }
   }
 

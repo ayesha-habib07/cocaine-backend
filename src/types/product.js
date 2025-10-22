@@ -1,7 +1,8 @@
 // Product categories
 const PRODUCT_CATEGORIES = {
   SUGAR: 'sugar',
-  SUGAR_FREE: 'sugar free'
+  SUGAR_FREE: 'sugar free',
+  MIXED: 'mixed'
 };
 
 // Product status
