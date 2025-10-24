@@ -31,7 +31,7 @@ const blogSchema = new mongoose.Schema({
   featuredImage: {
     url: {
       type: String,
-      required: [true, 'Featured image URL is required']
+      default: ''
     },
     alt: {
       type: String,

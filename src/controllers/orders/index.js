@@ -30,12 +30,12 @@ const createOrder = async (req, res) => {
         });
       }
 
-      if (product.stock < item.quantity) {
-        return res.status(400).json({
-          success: false,
-          message: `Insufficient stock for ${product.name}. Available: ${product.stock}`
-        });
-      }
+      // if (product.stock < item.quantity) {
+      //   return res.status(400).json({
+      //     success: false,
+      //     message: `Insufficient stock for ${product.name}. Available: ${product.stock}`
+      //   });
+      // }
 
       // Determine pricing tier
       const userRole = user?.role || USER_ROLES.GUEST;
@@ -55,7 +55,7 @@ const createOrder = async (req, res) => {
 
       subtotal += totalPrice;
     }
-
+console.log("validatedItems: ", validatedItems);
     // Set customer information
     const customerInfo = {
       customerType: user ? 'registered' : 'guest',
@@ -72,7 +72,7 @@ const createOrder = async (req, res) => {
         phone: orderData.customer.phone
       };
     }
-
+console.log("customerInfo: ", customerInfo);
     // Calculate totals
     const tax = orderData.tax || 0;
     const shippingFee = orderData.shippingFee || 0;
@@ -107,9 +107,27 @@ const createOrder = async (req, res) => {
       },
       sameAsShipping: orderData.sameAsShipping || false
     };
-
+console.log("shippingData: ", shippingData);
+console.log("billingData: ", billingData);
+    
+    // Validate required fields before creating order
+    if (!customerInfo.customerType) {
+      return res.status(400).json({
+        success: false,
+        message: 'Customer type is required'
+      });
+    }
+    
+    if (!customerInfo.role) {
+      return res.status(400).json({
+        success: false,
+        message: 'Customer role is required'
+      });
+    }
+    
     // Create order
     const order = new Order({
+      orderNumber: 'TEMP', // Temporary order number, will be replaced by pre-save middleware
       customer: customerInfo,
       items: validatedItems,
       pricing: {
@@ -127,7 +145,7 @@ const createOrder = async (req, res) => {
       },
       status: ORDER_STATUS.PENDING
     });
-
+console.log("order: ", order);
     // Handle Square payment if provided
     if (orderData.payment?.squarePaymentId) {
       order.payment.squarePaymentId = orderData.payment.squarePaymentId;
@@ -135,9 +153,17 @@ const createOrder = async (req, res) => {
       order.payment.paidAt = new Date();
       order.payment.squarePaymentStatus = 'COMPLETED';
     }
-
-    await order.save();
-
+console.log("order payment: ", order.payment);
+    
+    try {
+      await order.save();
+      console.log("order created and saved: ", order);
+    } catch (saveError) {
+      console.error("Order save error details:", saveError);
+      console.error("Order validation errors:", saveError.errors);
+      console.error("Order data being saved:", JSON.stringify(order, null, 2));
+      throw saveError;
+    }
     // Update product stock
     for (const item of validatedItems) {
       await Product.findByIdAndUpdate(
@@ -157,6 +183,7 @@ const createOrder = async (req, res) => {
       message: 'Failed to create order',
       error: error.message
     });
+    console.log("create order error: ", error.message);
   }
 };
 
@@ -252,9 +279,10 @@ const getOrderByNumber = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: 'Failed to fetch order',
+      message: 'Failed to fetch order by order number',
       error: error.message
     });
+    console.log("get order by order number error: ", error.message);
   }
 };
 

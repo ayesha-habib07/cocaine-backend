@@ -265,20 +265,33 @@ orderSchema.index({ createdAt: -1 });
 
 // Pre-save middleware to generate order number
 orderSchema.pre('save', async function(next) {
-  if (this.isNew && (!this.orderNumber || this.orderNumber === 'TEMP')) {
-    // Generate order number in format COCAINE-******* ensuring uniqueness
-    let unique = false;
-    let candidate;
-    while (!unique) {
-      const rand = Math.floor(1000000 + Math.random() * 9000000); // 7 digits
-      candidate = `COCAINE-${rand}`;
-      // eslint-disable-next-line no-await-in-loop
-      const exists = await this.constructor.exists({ orderNumber: candidate });
-      if (!exists) unique = true;
+  try {
+    if (this.isNew && (!this.orderNumber || this.orderNumber === 'TEMP')) {
+      // Generate order number in format COCAINE-******* ensuring uniqueness
+      let unique = false;
+      let candidate;
+      let attempts = 0;
+      const maxAttempts = 10;
+      
+      while (!unique && attempts < maxAttempts) {
+        const rand = Math.floor(1000000 + Math.random() * 9000000); // 7 digits
+        candidate = `COCAINE-${rand}`;
+        // eslint-disable-next-line no-await-in-loop
+        const exists = await this.constructor.exists({ orderNumber: candidate });
+        if (!exists) unique = true;
+        attempts++;
+      }
+      
+      if (!unique) {
+        return next(new Error('Failed to generate unique order number'));
+      }
+      
+      this.orderNumber = candidate;
     }
-    this.orderNumber = candidate;
+    next();
+  } catch (error) {
+    next(error);
   }
-  next();
 });
 
 // Pre-save middleware to update status history
