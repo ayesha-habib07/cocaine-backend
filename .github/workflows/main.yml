@@ -34,7 +34,7 @@ jobs:
 
           ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'EOF'
             set -e
-            cd /root/Cocaine/backend
+            cd /root/BE_Cocaine
 
             echo "📦 Pulling latest changes..."
             git fetch origin main
