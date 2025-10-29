@@ -2,7 +2,7 @@ const { emailService } = require('./');
 
 function buildThemedEmailHtml({ title, bodyHtml }) {
   const siteUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-  const brandName = process.env.EMAIL_FROM_NAME || 'Hype Beverages';
+  const brandName = process.env.EMAIL_FROM_NAME || 'Hype Beverages®';
 
   return `
     <div style="font-family: Inter, Arial, sans-serif; max-width: 640px; margin: 0 auto; background-color: #ffffff; border: 1px solid #eaeaea; border-radius: 10px; overflow: hidden;">
@@ -45,17 +45,17 @@ async function main() {
     process.exit(1);
   }
 
-  const title = 'A Note from Hype Beverages';
+  const title = 'A Note from Hype Beverages®';
   const bodyHtml = `
     <p>Hey there,</p>
     <p>Thanks for checking out our store. This is a themed test email to confirm your email configuration is working as expected.</p>
     <p>We craft energizing beverages designed to keep you moving—stay tuned for more updates and exclusive offers.</p>
-    <p style="margin: 0;">— The ${process.env.EMAIL_FROM_NAME || 'Hype Beverages'} Team</p>
+    <p style="margin: 0;">— The ${process.env.EMAIL_FROM_NAME || 'Hype Beverages®'} Team</p>
   `;
 
   const html = buildThemedEmailHtml({ title, bodyHtml });
 
-  const subject = `${process.env.EMAIL_FROM_NAME || 'Hype Beverages'} — Test Email`;
+  const subject = `${process.env.EMAIL_FROM_NAME || 'Hype Beverages®'} — Test Email`;
   const result = await emailService.sendEmail(recipient, subject, html);
   if (result.success) {
     console.log('Sent themed test email to', recipient, 'messageId:', result.messageId);

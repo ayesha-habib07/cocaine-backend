@@ -235,16 +235,12 @@ const updateProduct = async (req, res) => {
   }
 };
 
-// Delete product (Admin only)
+// Delete product (Admin only, hard delete)
 const deleteProduct = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const product = await Product.findByIdAndUpdate(
-      id,
-      { isActive: false, status: 'discontinued' },
-      { new: true }
-    );
+    const product = await Product.findByIdAndDelete(id);
 
     if (!product) {
       return res.status(404).json({
