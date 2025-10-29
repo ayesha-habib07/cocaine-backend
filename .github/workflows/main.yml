@@ -1,0 +1,59 @@
+name: Deploy Backend to VPS
+
+on:
+  push:
+    branches:
+      - main   # or 'dev'
+
+jobs:
+  deploy:
+    name: Deploy Backend (PM2)
+    runs-on: ubuntu-latest
+    environment: hypebeverages
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Test SSH connection
+        run: |
+          echo "🧠 Testing SSH connection..."
+          ssh -vvv -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "echo ✅ SSH connection successful!" || {
+            echo "❌ SSH connection failed!"
+            exit 1
+          }
+
+      - name: Deploy Backend via SSH
+        run: |
+          echo "🚀 Starting backend deployment..."
+
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'EOF'
+            set -e
+            cd /root/BE_Cocaine
+
+            echo "📦 Pulling latest changes..."
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "📥 Installing dependencies (force)..."
+            npm install --force
+
+            echo "⚙️ Restarting app with PM2..."
+            if pm2 list | grep -q "be_cocaine"; then
+              echo "🔁 Restarting existing PM2 process..."
+              pm2 restart be_cocaine
+            else
+              echo "🚀 Starting new PM2 process..."
+              pm2 start server.js --name be_cocaine
+            fi
+
+            echo "💾 Saving PM2 process list..."
+            pm2 save
+
+            echo "✅ Backend deployment completed successfully!"
+          EOF

@@ -1,6 +1,9 @@
+const dotenv = require('dotenv');
+const path = require('path');
+dotenv.config({ path: path.join(__dirname, '../../.env') });
+
 const mongoose = require('mongoose');
 const Distributor = require('../models/Distributor');
-require('dotenv').config();
 
 const seedDistributors = async () => {
   try {
