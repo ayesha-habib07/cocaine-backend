@@ -308,7 +308,9 @@ orderSchema.pre('save', function(next) {
 // Instance method to calculate totals
 orderSchema.methods.calculateTotals = function() {
   this.pricing.subtotal = this.items.reduce((sum, item) => sum + item.totalPrice, 0);
-  this.pricing.total = this.pricing.subtotal + this.pricing.tax + this.pricing.shipping - this.pricing.discount;
+  // No tax in total calculation
+  this.pricing.tax = 0;
+  this.pricing.total = this.pricing.subtotal + this.pricing.shipping - this.pricing.discount;
   return this.pricing;
 };
 

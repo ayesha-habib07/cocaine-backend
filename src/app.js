@@ -63,8 +63,13 @@ if (config.nodeEnv === 'development') {
   app.use(morgan('dev'));
 }
 
-// Static files
-app.use('/uploads', express.static('uploads'));
+// Static files with caching headers
+app.use('/uploads', express.static('uploads', {
+  maxAge: '1y', // Cache for 1 year
+  immutable: true,
+  etag: true,
+  lastModified: true
+}));
 
 // Health check endpoint
 app.get('/health', (req, res) => {

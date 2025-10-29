@@ -363,9 +363,14 @@ const updateOrderNumber = async (req, res) => {
 // Get all products
 const getProducts = async (req, res) => {
   try {
-    const { page = 1, limit = 10, category, status, search } = req.query;
+    const { page = 1, limit = 10, category, status, search, includeInactive } = req.query;
 
-    const filter = {};
+    const filter = { isActive: true }; // By default, only show active products
+    // If explicitly requested, show all products (including inactive)
+    if (includeInactive === 'true' || includeInactive === true) {
+      delete filter.isActive;
+    }
+    
     if (category) filter.category = category;
     if (status) filter.status = status;
     if (search) {
@@ -513,16 +518,12 @@ const updateProduct = async (req, res) => {
   }
 };
 
-// Delete product
+// Delete product (hard delete)
 const deleteProduct = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const product = await Product.findByIdAndUpdate(
-      id,
-      { isActive: false, status: 'discontinued' },
-      { new: true }
-    );
+    const product = await Product.findByIdAndDelete(id);
 
     if (!product) {
       return res.status(404).json({

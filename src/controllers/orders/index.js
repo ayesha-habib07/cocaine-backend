@@ -55,7 +55,7 @@ const createOrder = async (req, res) => {
 
       subtotal += totalPrice;
     }
-console.log("validatedItems: ", validatedItems);
+// console.log("validatedItems: ", validatedItems);
     // Set customer information
     const customerInfo = {
       customerType: user ? 'registered' : 'guest',
@@ -72,12 +72,12 @@ console.log("validatedItems: ", validatedItems);
         phone: orderData.customer.phone
       };
     }
-console.log("customerInfo: ", customerInfo);
-    // Calculate totals
-    const tax = orderData.tax || 0;
+// console.log("customerInfo: ", customerInfo);
+    // Calculate totals (no tax)
+    const tax = 0;
     const shippingFee = orderData.shippingFee || 0;
     const discount = orderData.discount || 0;
-    const total = subtotal + tax + shippingFee - discount;
+    const total = subtotal + shippingFee - discount;
 
     // Transform shipping and billing data to match model schema
     const shippingData = {
@@ -107,8 +107,7 @@ console.log("customerInfo: ", customerInfo);
       },
       sameAsShipping: orderData.sameAsShipping || false
     };
-console.log("shippingData: ", shippingData);
-console.log("billingData: ", billingData);
+
     
     // Validate required fields before creating order
     if (!customerInfo.customerType) {
@@ -145,7 +144,7 @@ console.log("billingData: ", billingData);
       },
       status: ORDER_STATUS.PENDING
     });
-console.log("order: ", order);
+// console.log("order: ", order);
     // Handle Square payment if provided
     if (orderData.payment?.squarePaymentId) {
       order.payment.squarePaymentId = orderData.payment.squarePaymentId;
@@ -153,11 +152,11 @@ console.log("order: ", order);
       order.payment.paidAt = new Date();
       order.payment.squarePaymentStatus = 'COMPLETED';
     }
-console.log("order payment: ", order.payment);
+// console.log("order payment: ", order.payment);
     
     try {
       await order.save();
-      console.log("order created and saved: ", order);
+      // console.log("order created and saved: ", order);
     } catch (saveError) {
       console.error("Order save error details:", saveError);
       console.error("Order validation errors:", saveError.errors);
