@@ -448,7 +448,13 @@ const createProduct = async (req, res) => {
       // Find or create Category by name
       let category = await Category.findOne({ name: new RegExp(`^${categoryType}$`, 'i') });
       if (!category) {
-        category = new Category({ name: categoryType, slug: categoryType.replace(/\s+/g, '-') });
+        // Provide required fields to satisfy Category schema
+        category = new Category({
+          name: categoryType,
+          slug: categoryType.replace(/\s+/g, '-'),
+          description: `${categoryType} products`,
+          image: '/assets/logo/hype - original1.svg'
+        });
         await category.save();
       }
       productData.category = category._id;
@@ -484,7 +490,13 @@ const updateProduct = async (req, res) => {
       const categoryType = normalizedType === 'nonsugar' || normalizedType === 'non-sugar' ? 'sugar free' : normalizedType;
       let category = await Category.findOne({ name: new RegExp(`^${categoryType}$`, 'i') });
       if (!category) {
-        category = new Category({ name: categoryType, slug: categoryType.replace(/\s+/g, '-') });
+        // Provide required fields to satisfy Category schema
+        category = new Category({
+          name: categoryType,
+          slug: categoryType.replace(/\s+/g, '-'),
+          description: `${categoryType} products`,
+          image: '/assets/categories/default.png'
+        });
         await category.save();
       }
       updateData.category = category._id;
