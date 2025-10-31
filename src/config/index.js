@@ -12,7 +12,7 @@ const config = {
   // JWT Configuration
   jwtSecret: process.env.JWT_SECRET || 'fallback_secret_key_change_in_production',
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || 'fallback_refresh_secret_key_change_in_production',
-  jwtAccessExpire: process.env.JWT_ACCESS_EXPIRE || '15m',
+  jwtAccessExpire: process.env.JWT_ACCESS_EXPIRE || '1h',
   jwtRefreshExpire: process.env.JWT_REFRESH_EXPIRE || '7d',
   
   // Email Configuration (Gmail)
