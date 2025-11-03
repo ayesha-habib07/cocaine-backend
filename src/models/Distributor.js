@@ -42,7 +42,7 @@ const distributorSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['distributor', 'store'],
+    enum: ['distributor', 'store', 'wholesale', 'retailer'],
     default: 'distributor'
   },
   status: {
