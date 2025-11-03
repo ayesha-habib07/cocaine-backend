@@ -3,57 +3,72 @@ name: Deploy Backend to VPS
 on:
   push:
     branches:
-      - main   # or 'dev'
+      - main
 
 jobs:
   deploy:
     name: Deploy Backend (PM2)
     runs-on: ubuntu-latest
     environment: hypebeverages
-
+    
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
+      
       - name: Set up SSH
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
+      
+      - name: Add VPS to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+      
       - name: Test SSH connection
         run: |
           echo "🧠 Testing SSH connection..."
-          ssh -vvv -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "echo ✅ SSH connection successful!" || {
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "echo '✅ SSH connection successful!'" || {
             echo "❌ SSH connection failed!"
             exit 1
           }
-
+      
       - name: Deploy Backend via SSH
         run: |
           echo "🚀 Starting backend deployment..."
-
-          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'EOF'
-            set -e
-            cd /root/BE_Cocaine
-
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << 'ENDSSH'
+            set -e  # Exit on any error
+            set -x  # Print commands (for debugging)
+            
+            echo "📂 Navigating to project directory..."
+            cd /root/BE_Cocaine || { echo "❌ Directory not found!"; exit 1; }
+            
             echo "📦 Pulling latest changes..."
-            git fetch origin main
-            git reset --hard origin/main
-
-            echo "📥 Installing dependencies (force)..."
-            npm install --force
-
-            echo "⚙️ Restarting app with PM2..."
+            git fetch origin main || { echo "❌ Git fetch failed!"; exit 1; }
+            git reset --hard origin/main || { echo "❌ Git reset failed!"; exit 1; }
+            
+            echo "🧹 Cleaning old dependencies..."
+            rm -rf node_modules package-lock.json
+            
+            echo "📥 Installing dependencies..."
+            npm install --force || { echo "❌ npm install failed!"; exit 1; }
+            
+            echo "⚙️ Managing PM2 process..."
             if pm2 list | grep -q "be_cocaine"; then
               echo "🔁 Restarting existing PM2 process..."
-              pm2 restart be_cocaine
+              pm2 restart be_cocaine --update-env
             else
               echo "🚀 Starting new PM2 process..."
               pm2 start server.js --name be_cocaine
             fi
-
+            
             echo "💾 Saving PM2 process list..."
-            pm2 save
-
+            pm2 save --force
+            
+            echo "📊 PM2 Status:"
+            pm2 list
+            
             echo "✅ Backend deployment completed successfully!"
-          EOF
+          ENDSSH
+          
+          echo "🎉 Deployment workflow finished!"
