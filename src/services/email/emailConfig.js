@@ -13,7 +13,18 @@ const createTransporter = () => {
     GMAIL_APP_PASSWORD
   } = process.env;
 
-  // Prefer custom SMTP if host is provided
+  // Prefer Gmail App Password when configured
+  if (GMAIL_USER && GMAIL_APP_PASSWORD) {
+    return nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: GMAIL_USER,
+        pass: GMAIL_APP_PASSWORD
+      }
+    });
+  }
+
+  // Fallback to custom SMTP if host is provided
   if (SMTP_HOST) {
     const port = SMTP_PORT ? parseInt(SMTP_PORT, 10) : 587;
     const secure = typeof SMTP_SECURE === 'string'
@@ -25,17 +36,6 @@ const createTransporter = () => {
       port,
       secure,
       auth: SMTP_USER && SMTP_PASSWORD ? { user: SMTP_USER, pass: SMTP_PASSWORD } : undefined
-    });
-  }
-
-  // Fallback to Gmail service if configured
-  if (GMAIL_USER && GMAIL_APP_PASSWORD) {
-    return nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: GMAIL_USER,
-        pass: GMAIL_APP_PASSWORD
-      }
     });
   }
 

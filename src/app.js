@@ -21,6 +21,8 @@ const blogRoutes = require('./routes/blogs');
 const paymentRoutes = require('./routes/payments');
 const distributorRoutes = require('./routes/distributors');
 const newsletterRoutes = require('./routes/newsletter');
+const wholesaleRoutes = require('./routes/wholesale');
+const contactRoutes = require('./routes/contact');
 
 const app = express();
 
@@ -90,6 +92,8 @@ app.use('/api/blogs', blogRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/distributors', distributorRoutes);
 app.use('/api/newsletter', newsletterRoutes);
+app.use('/api/wholesale', wholesaleRoutes);
+app.use('/api/contact', contactRoutes);
 
 // Error handling middleware
 app.use(notFound);
