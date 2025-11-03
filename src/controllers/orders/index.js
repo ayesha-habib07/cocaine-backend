@@ -37,10 +37,11 @@ const createOrder = async (req, res) => {
       //   });
       // }
 
-      // Determine pricing tier
+      // Determine pricing tier and pack size
       const userRole = user?.role || USER_ROLES.GUEST;
       const pricingTier = PRICING_TIERS[userRole] || 'retail';
-      const unitPrice = product.getPrice(pricingTier);
+      const packSize = item.selectedPack || '12pack'; // Default to 12pack if not provided
+      const unitPrice = product.getPrice(pricingTier, packSize);
       const totalPrice = unitPrice * item.quantity;
 
       validatedItems.push({

@@ -48,37 +48,62 @@ const productSchema = new mongoose.Schema({
   // Pricing - Different prices for different user types and pack sizes
   pricing: {
     distributor: {
+      '6pack': {
+        type: Number,
+        default: 0,
+        required: false,
+        min: [0, 'Price cannot be negative']
+      },
       '12pack': {
         type: Number,
+        default: 0,
         required: [true, 'Distributor 12-pack price is required'],
         min: [0, 'Price cannot be negative']
       },
       '24pack': {
         type: Number,
+        default: 0,
         required: [true, 'Distributor 24-pack price is required'],
         min: [0, 'Price cannot be negative']
       }
     },
     wholesale: {
+      '6pack': {
+        default: 0,
+        type: Number,
+        required: false,
+        min: [0, 'Price cannot be negative']
+      },
       '12pack': {
         type: Number,
+        default: 0,
         required: [true, 'Wholesale 12-pack price is required'],
         min: [0, 'Price cannot be negative']
       },
       '24pack': {
         type: Number,
+        default: 0,
         required: [true, 'Wholesale 24-pack price is required'],
         min: [0, 'Price cannot be negative']
       }
     },
     retail: {
+      '6pack': {
+        type: Number,
+        default: 0,
+        required: false,
+        min: [0, 'Price cannot be negative']
+      },
       '12pack': {
         type: Number,
+        default: 0,
+
         required: [true, 'Retail 12-pack price is required'],
         min: [0, 'Price cannot be negative']
       },
       '24pack': {
         type: Number,
+        default: 0,
         required: [true, 'Retail 24-pack price is required'],
         min: [0, 'Price cannot be negative']
       }
