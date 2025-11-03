@@ -388,10 +388,38 @@ const getProducts = async (req, res) => {
 
     const total = await Product.countDocuments(filter);
 
+    // Normalize pricing structure to ensure all pack sizes are present
+    const normalizedProducts = products.map(product => {
+      const productObj = product.toObject ? product.toObject() : product;
+      // Initialize pricing if it doesn't exist
+      if (!productObj.pricing) {
+        productObj.pricing = {};
+      }
+      // Ensure all pricing tiers have all pack sizes
+      ['distributor', 'wholesale', 'retail'].forEach(tier => {
+        if (!productObj.pricing[tier]) {
+          productObj.pricing[tier] = {};
+        }
+        // Ensure all pack sizes are present, defaulting to 0 if missing
+        productObj.pricing[tier] = {
+          '6pack': productObj.pricing[tier]['6pack'] !== undefined && productObj.pricing[tier]['6pack'] !== null 
+            ? Number(productObj.pricing[tier]['6pack']) 
+            : 0,
+          '12pack': productObj.pricing[tier]['12pack'] !== undefined && productObj.pricing[tier]['12pack'] !== null 
+            ? Number(productObj.pricing[tier]['12pack']) 
+            : 0,
+          '24pack': productObj.pricing[tier]['24pack'] !== undefined && productObj.pricing[tier]['24pack'] !== null 
+            ? Number(productObj.pricing[tier]['24pack']) 
+            : 0
+        };
+      });
+      return productObj;
+    });
+
     res.json({
       success: true,
       data: {
-        products,
+        products: normalizedProducts,
         pagination: {
           currentPage: parseInt(page),
           totalPages: Math.ceil(total / limit),
@@ -421,9 +449,21 @@ const getProduct = async (req, res) => {
       });
     }
 
+    // Normalize pricing structure to ensure all pack sizes are present
+    const productObj = product.toObject ? product.toObject() : product;
+    ['distributor', 'wholesale', 'retail'].forEach(tier => {
+      if (productObj.pricing && productObj.pricing[tier]) {
+        productObj.pricing[tier] = {
+          '6pack': productObj.pricing[tier]['6pack'] ?? 0,
+          '12pack': productObj.pricing[tier]['12pack'] ?? 0,
+          '24pack': productObj.pricing[tier]['24pack'] ?? 0
+        };
+      }
+    });
+
     res.json({
       success: true,
-      data: { product }
+      data: { product: productObj }
     });
   } catch (error) {
     res.status(500).json({
@@ -464,10 +504,22 @@ const createProduct = async (req, res) => {
     const product = new Product(productData);
     await product.save();
 
+    // Normalize pricing structure to ensure all pack sizes are present
+    const productObj = product.toObject ? product.toObject() : product;
+    ['distributor', 'wholesale', 'retail'].forEach(tier => {
+      if (productObj.pricing && productObj.pricing[tier]) {
+        productObj.pricing[tier] = {
+          '6pack': productObj.pricing[tier]['6pack'] ?? 0,
+          '12pack': productObj.pricing[tier]['12pack'] ?? 0,
+          '24pack': productObj.pricing[tier]['24pack'] ?? 0
+        };
+      }
+    });
+
     res.status(201).json({
       success: true,
       message: 'Product created successfully',
-      data: { product }
+      data: { product: productObj }
     });
   } catch (error) {
     res.status(500).json({
@@ -503,9 +555,62 @@ const updateProduct = async (req, res) => {
       updateData.categoryType = categoryType;
     }
 
-    const product = await Product.findByIdAndUpdate(
+    // Ensure pricing structure has all pack sizes explicitly set
+    // First, get the existing product to preserve any existing pricing values
+    const existingProduct = await Product.findById(id);
+    
+    // Always ensure pricing structure exists and has all pack sizes
+    if (!updateData.pricing) {
+      updateData.pricing = {};
+    }
+    
+    // Build complete pricing structure with all pack sizes for all tiers
+    const completePricing = {};
+    ['distributor', 'wholesale', 'retail'].forEach(tier => {
+      const existingTier = existingProduct?.pricing?.[tier] || {};
+      const updateTier = updateData.pricing[tier] || {};
+      
+      // Always include all pack sizes, prioritizing update values, then existing, then 0
+      // Use != null to preserve 0 values (checks for both undefined and null)
+      completePricing[tier] = {
+        '6pack': updateTier['6pack'] != null
+          ? Number(updateTier['6pack']) 
+          : (existingTier['6pack'] != null 
+              ? Number(existingTier['6pack']) 
+              : 0),
+        '12pack': updateTier['12pack'] != null
+          ? Number(updateTier['12pack']) 
+          : (existingTier['12pack'] != null 
+              ? Number(existingTier['12pack']) 
+              : 0),
+        '24pack': updateTier['24pack'] != null
+          ? Number(updateTier['24pack']) 
+          : (existingTier['24pack'] != null 
+              ? Number(existingTier['24pack']) 
+              : 0)
+      };
+    });
+    updateData.pricing = completePricing;
+
+    // Build $set object with dot notation to explicitly set each pricing field
+    // This ensures Mongoose saves all fields including those with value 0
+    const setUpdate = { $set: {} };
+    // Copy all non-pricing fields to $set
+    Object.keys(updateData).forEach(key => {
+      if (key !== 'pricing') {
+        setUpdate.$set[key] = updateData[key];
+      }
+    });
+    // Explicitly set each pricing field using dot notation
+    ['distributor', 'wholesale', 'retail'].forEach(tier => {
+      ['6pack', '12pack', '24pack'].forEach(packSize => {
+        setUpdate.$set[`pricing.${tier}.${packSize}`] = completePricing[tier][packSize];
+      });
+    });
+
+    let product = await Product.findByIdAndUpdate(
       id,
-      updateData,
+      setUpdate,
       { new: true, runValidators: true }
     );
 
@@ -516,10 +621,40 @@ const updateProduct = async (req, res) => {
       });
     }
 
+    // Re-fetch the product to ensure all fields are populated with fresh data
+    // This ensures 6pack fields with value 0 are properly retrieved
+    product = await Product.findById(id);
+
+    // Normalize pricing structure to ensure all pack sizes are present
+    const productObj = product.toObject ? product.toObject() : product;
+    // Initialize pricing structure if it doesn't exist
+    if (!productObj.pricing) {
+      productObj.pricing = {};
+    }
+    // Ensure all pricing tiers have all pack sizes
+    ['distributor', 'wholesale', 'retail'].forEach(tier => {
+      if (!productObj.pricing[tier]) {
+        productObj.pricing[tier] = {};
+      }
+      // Always include all pack sizes, defaulting to 0 if missing
+      // Use != null to preserve 0 values (checks for both undefined and null)
+      productObj.pricing[tier] = {
+        '6pack': productObj.pricing[tier]['6pack'] != null 
+          ? Number(productObj.pricing[tier]['6pack']) 
+          : 0,
+        '12pack': productObj.pricing[tier]['12pack'] != null 
+          ? Number(productObj.pricing[tier]['12pack']) 
+          : 0,
+        '24pack': productObj.pricing[tier]['24pack'] != null 
+          ? Number(productObj.pricing[tier]['24pack']) 
+          : 0
+      };
+    });
+
     res.json({
       success: true,
       message: 'Product updated successfully',
-      data: { product }
+      data: { product: productObj }
     });
   } catch (error) {
     res.status(500).json({
