@@ -28,7 +28,7 @@ const newsletterSubscriberSchema = new mongoose.Schema({
   timestamps: true
 });
 
-newsletterSubscriberSchema.index({ email: 1 }, { unique: true });
+// Note: `unique: true` on `email` already creates an index, so no need for explicit index
 
 module.exports = mongoose.model('NewsletterSubscriber', newsletterSubscriberSchema);
 

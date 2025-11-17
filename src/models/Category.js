@@ -54,7 +54,7 @@ const categorySchema = new mongoose.Schema({
 });
 
 // Indexes
-categorySchema.index({ slug: 1 });
+// Note: `unique: true` on `slug` already creates an index
 categorySchema.index({ isActive: 1 });
 categorySchema.index({ sortOrder: 1 });
 

@@ -267,7 +267,7 @@ productSchema.index({ category: 1 });
 productSchema.index({ categoryType: 1 });
 productSchema.index({ status: 1 });
 productSchema.index({ isActive: 1 });
-productSchema.index({ isFeatured: 1 });
+// Note: isFeatured is commented out in schema, so index removed
 productSchema.index({ 'pricing.retail': 1 });
 productSchema.index({ tags: 1 });
 
