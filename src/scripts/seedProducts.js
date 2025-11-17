@@ -626,13 +626,13 @@ async function run() {
     isActive: true,
     isFeatured: true,
     images: [
-      "/assets/mixed/mixedFlavor1.jpeg",
-      "/assets/mixed/mixedFlavor.jpeg"
+      "/assets/mixed/mixedFlavor1.png",
+      "/assets/mixed/mixedFlavor.png"
     ],
     imageAssets: {
-      can_front: "/assets/mixed/mixedFlavor1.jpeg",
-      can_back: "/assets/mixed/mixedFlavor2.jpeg",
-      can_fruits: "/assets/mixed/mixedFlavor.jpeg"
+      can_front: "/assets/mixed/mixedFlavor1.png",
+      can_back: "/assets/mixed/mixedFlavor2.png",
+      can_fruits: "/assets/mixed/mixedFlavor.png"
     },
     features: [
       "Tropical fruit blend with natural caffeine",

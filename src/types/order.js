@@ -1,12 +1,9 @@
 // Order status
 const ORDER_STATUS = {
-  PENDING: 'pending',
-  CONFIRMED: 'confirmed',
   PROCESSING: 'processing',
+  COMPLETED: 'completed',
   SHIPPED: 'shipped',
-  DELIVERED: 'delivered',
-  CANCELLED: 'cancelled',
-  REFUNDED: 'refunded'
+  CANCELLED: 'cancelled'
 };
 
 // Payment status

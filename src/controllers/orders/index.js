@@ -2,6 +2,7 @@ const Order = require('../../models/Order');
 const Product = require('../../models/Product');
 const { ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHODS } = require('../../types/order');
 const { PRICING_TIERS, USER_ROLES } = require('../../types/user');
+const emailService = require('../../services/email/emailService');
 
 // Create order (for both registered and guest users)
 const createOrder = async (req, res) => {
@@ -143,7 +144,7 @@ const createOrder = async (req, res) => {
         method: PAYMENT_METHODS.CREDIT_CARD,
         status: PAYMENT_STATUS.PENDING
       },
-      status: ORDER_STATUS.PENDING
+      status: ORDER_STATUS.PROCESSING
     });
 // console.log("order: ", order);
     // Handle Square payment if provided
@@ -170,6 +171,52 @@ const createOrder = async (req, res) => {
         item.product,
         { $inc: { stock: -item.quantity, totalSold: item.quantity } }
       );
+    }
+
+    // Send order confirmation email
+    try {
+      const customerEmail = await order.getCustomerEmail();
+      const customerName = await order.getCustomerName();
+      
+      if (customerEmail) {
+        // Populate order items with product details for email
+        await order.populate('items.product', 'name');
+        
+        // Format order data for email template
+        const emailOrderData = {
+          orderNumber: order.orderNumber,
+          items: order.items.map(item => ({
+            product: {
+              name: item.product?.name || item.productName || 'Product'
+            },
+            quantity: item.quantity,
+            price: item.totalPrice.toFixed(2) // Total price for this line item
+          })),
+          totalAmount: order.pricing.total.toFixed(2),
+          shippingAddress: {
+            street: order.shipping.address.street,
+            city: order.shipping.address.city,
+            state: order.shipping.address.state,
+            zipCode: order.shipping.address.zipCode,
+            country: order.shipping.address.country
+          }
+        };
+
+        const userInfo = {
+          name: customerName || 'Customer',
+          email: customerEmail
+        };
+
+        await emailService.sendOrderConfirmationEmail(
+          customerEmail,
+          emailOrderData,
+          userInfo
+        );
+        console.log('✅ Order confirmation email sent to:', customerEmail);
+      }
+    } catch (emailError) {
+      console.error('❌ Failed to send order confirmation email:', emailError);
+      // Don't fail the request if email fails - order is already created
     }
 
     res.status(201).json({
@@ -263,7 +310,8 @@ const getOrderByNumber = async (req, res) => {
     const { orderNumber } = req.params;
 
     const order = await Order.findOne({ orderNumber })
-      .populate('items.product', 'name images description');
+      .populate('items.product', 'name images description price')
+      .populate('customer.userId', 'firstName lastName email');
 
     if (!order) {
       return res.status(404).json({
@@ -367,10 +415,11 @@ const cancelOrder = async (req, res) => {
       );
     }
 
+    // Update order status to cancelled
     order.status = ORDER_STATUS.CANCELLED;
     order.statusHistory.push({
       status: ORDER_STATUS.CANCELLED,
-      note: 'Order cancelled by customer'
+      note: 'Cancellation requested by customer'
     });
 
     await order.save();
