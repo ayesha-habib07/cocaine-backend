@@ -218,7 +218,7 @@ const orderSchema = new mongoose.Schema({
   status: {
     type: String,
     enum: Object.values(ORDER_STATUS),
-    default: ORDER_STATUS.PENDING
+    default: ORDER_STATUS.PROCESSING
   },
 
   // Additional Information
@@ -316,15 +316,25 @@ orderSchema.methods.calculateTotals = function() {
 
 // Instance method to check if order can be cancelled
 orderSchema.methods.canBeCancelled = function() {
-  return [ORDER_STATUS.PENDING, ORDER_STATUS.CONFIRMED].includes(this.status);
+  return this.status === ORDER_STATUS.PROCESSING || this.status === ORDER_STATUS.SHIPPED;
 };
 
 // Instance method to get customer name
-orderSchema.methods.getCustomerName = function() {
-  if (this.customer.customerType === 'registered') {
-    return `${this.customer.guestInfo.firstName} ${this.customer.guestInfo.lastName}`;
+orderSchema.methods.getCustomerName = async function() {
+  if (this.customer.customerType === 'registered' && this.customer.userId) {
+    await this.populate('customer.userId', 'firstName lastName');
+    return `${this.customer.userId.firstName} ${this.customer.userId.lastName}`;
   }
-  return `${this.customer.guestInfo.firstName} ${this.customer.guestInfo.lastName}`;
+  return `${this.customer.guestInfo?.firstName || ''} ${this.customer.guestInfo?.lastName || ''}`.trim();
+};
+
+// Instance method to get customer email
+orderSchema.methods.getCustomerEmail = async function() {
+  if (this.customer.customerType === 'registered' && this.customer.userId) {
+    await this.populate('customer.userId', 'email');
+    return this.customer.userId.email;
+  }
+  return this.customer.guestInfo?.email || '';
 };
 
 // Static method to find orders by user

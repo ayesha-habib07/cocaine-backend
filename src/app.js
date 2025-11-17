@@ -65,8 +65,34 @@ if (config.nodeEnv === 'development') {
   app.use(morgan('dev'));
 }
 
-// Static files with caching headers
-app.use('/uploads', express.static('uploads', {
+// Static files with caching headers and CORS
+app.use('/uploads', (req, res, next) => {
+  // Add CORS headers for static files
+  const allowedOrigins = [
+    config.frontendUrl,
+    'http://localhost:3000',
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:5175',
+    "https://hypebeverages.com",
+    "https://shop.hypebeverages.com",
+    "https://wwww.hypebeverages.com"
+  ];
+  
+  const origin = req.headers.origin;
+  if (allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  
+  next();
+}, express.static('uploads', {
   maxAge: '1y', // Cache for 1 year
   immutable: true,
   etag: true,

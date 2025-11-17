@@ -2,6 +2,8 @@ const User = require('../../models/User');
 const Product = require('../../models/Product');
 const Order = require('../../models/Order');
 const Category = require('../../models/Category');
+const { ORDER_STATUS } = require('../../types/order');
+const emailService = require('../../services/email/emailService');
 
 // Get admin dashboard stats
 const getDashboard = async (req, res) => {
@@ -16,9 +18,21 @@ const getDashboard = async (req, res) => {
     ] = await Promise.all([
       User.countDocuments({ isActive: true }),
       Product.countDocuments({ isActive: true }),
-      Order.countDocuments(),
+      // Count orders that have been paid (payment.status === 'completed') and are not cancelled
+      // This matches the revenue calculation for consistency
+      Order.countDocuments({ 
+        'payment.status': 'completed',
+        status: { $ne: 'cancelled' }
+      }),
+      // Calculate revenue from orders that have been paid (payment.status === 'completed')
+      // and are not cancelled
       Order.aggregate([
-        { $match: { status: { $in: ['delivered', 'shipped'] } } },
+        { 
+          $match: { 
+            'payment.status': 'completed',
+            status: { $ne: 'cancelled' }
+          } 
+        },
         { $group: { _id: null, total: { $sum: '$pricing.total' } } }
       ]),
       Order.find()
@@ -259,27 +273,74 @@ const getOrder = async (req, res) => {
 const updateOrderStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, note } = req.body;
+    const { status, note, trackingNumber } = req.body;
+
+    // Validate: tracking number is required when status is shipped
+    if (status === ORDER_STATUS.SHIPPED && (!trackingNumber || !trackingNumber.trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Tracking number is required when status is set to shipped'
+      });
+    }
+
+    // Prepare update object
+    const updateData = {
+      status,
+      $push: {
+        statusHistory: {
+          status,
+          note: note || `Status changed to ${status}`
+        }
+      }
+    };
+
+    // If status is shipped, also update tracking number
+    if (status === ORDER_STATUS.SHIPPED && trackingNumber) {
+      updateData['shipping.trackingNumber'] = trackingNumber.trim();
+      // Update the note to include tracking number
+      updateData.$push.statusHistory.note = note 
+        ? `${note} (Tracking: ${trackingNumber.trim()})`
+        : `Status changed to ${status} (Tracking: ${trackingNumber.trim()})`;
+    }
 
     const order = await Order.findByIdAndUpdate(
       id,
-      { 
-        status,
-        $push: {
-          statusHistory: {
-            status,
-            note: note || `Status changed to ${status}`
-          }
-        }
-      },
+      updateData,
       { new: true }
-    );
+    ).populate('customer.userId', 'firstName lastName email');
 
     if (!order) {
       return res.status(404).json({
         success: false,
         message: 'Order not found'
       });
+    }
+
+    // Send email notification to customer
+    try {
+      const customerEmail = await order.getCustomerEmail();
+      const customerName = await order.getCustomerName();
+      
+      if (customerEmail) {
+        const userInfo = {
+          name: customerName || 'Customer',
+          email: customerEmail
+        };
+        
+        await emailService.sendOrderStatusUpdateEmail(
+          customerEmail,
+          {
+            orderNumber: order.orderNumber,
+            trackingNumber: order.shipping?.trackingNumber || null
+          },
+          userInfo,
+          status,
+          note || ''
+        );
+      }
+    } catch (emailError) {
+      console.error('Failed to send order status update email:', emailError);
+      // Don't fail the request if email fails
     }
 
     res.json({
@@ -296,20 +357,64 @@ const updateOrderStatus = async (req, res) => {
   }
 };
 
-// Set or update shipping tracking number
+// Set or update shipping tracking number (without changing status)
 const setOrderTracking = async (req, res) => {
   try {
     const { id } = req.params;
     const { trackingNumber } = req.body;
 
+    if (!trackingNumber || !trackingNumber.trim()) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Tracking number is required' 
+      });
+    }
+
+    // First get the order to know current status
+    const existingOrder = await Order.findById(id);
+    if (!existingOrder) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
     const order = await Order.findByIdAndUpdate(
       id,
-      { 'shipping.trackingNumber': trackingNumber },
+      { 
+        'shipping.trackingNumber': trackingNumber.trim(),
+        $push: {
+          statusHistory: {
+            status: existingOrder.status, // Keep current status
+            note: `Tracking number updated: ${trackingNumber.trim()}`
+          }
+        }
+      },
       { new: true }
-    );
+    ).populate('customer.userId', 'firstName lastName email');
 
-    if (!order) {
-      return res.status(404).json({ success: false, message: 'Order not found' });
+    // Send email notification to customer
+    try {
+      const customerEmail = await order.getCustomerEmail();
+      const customerName = await order.getCustomerName();
+      
+      if (customerEmail) {
+        const userInfo = {
+          name: customerName || 'Customer',
+          email: customerEmail
+        };
+        
+        await emailService.sendOrderStatusUpdateEmail(
+          customerEmail,
+          {
+            orderNumber: order.orderNumber,
+            trackingNumber: trackingNumber.trim()
+          },
+          userInfo,
+          order.status, // Use current status, not updated_tracking
+          `Tracking number updated: ${trackingNumber.trim()}`
+        );
+      }
+    } catch (emailError) {
+      console.error('Failed to send tracking update email:', emailError);
+      // Don't fail the request if email fails
     }
 
     res.json({ success: true, message: 'Tracking number updated', data: { order } });

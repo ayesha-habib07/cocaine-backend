@@ -3,7 +3,8 @@ const {
   getWelcomeEmailTemplate,
   getOrderConfirmationTemplate,
   getPasswordResetTemplate,
-  getOrderShippedTemplate
+  getOrderShippedTemplate,
+  getOrderStatusUpdateTemplate
 } = require('./emailTemplates');
 
 class EmailService {
@@ -82,6 +83,19 @@ class EmailService {
    */
   async sendOrderShippedEmail(userEmail, order, user) {
     const template = getOrderShippedTemplate(order, user);
+    return await this.sendEmail(userEmail, template.subject, template.html);
+  }
+
+  /**
+   * Send order status update notification
+   * @param {string} userEmail - User's email address
+   * @param {Object} order - Order details
+   * @param {Object} user - User details
+   * @param {string} newStatus - New order status
+   * @param {string} note - Optional note about the status change
+   */
+  async sendOrderStatusUpdateEmail(userEmail, order, user, newStatus, note = '') {
+    const template = getOrderStatusUpdateTemplate(order, user, newStatus, note);
     return await this.sendEmail(userEmail, template.subject, template.html);
   }
 

@@ -144,9 +144,67 @@ const getOrderShippedTemplate = (order, user) => {
   };
 };
 
+const getOrderStatusUpdateTemplate = (order, user, newStatus, note) => {
+  const { orderNumber, trackingNumber } = order;
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+  const trackingUrl = `${frontendUrl}/track-order?orderId=${orderNumber}`;
+  
+  const statusLabels = {
+    processing: 'Processing',
+    completed: 'Completed',
+    shipped: 'Shipped',
+    cancelled: 'Cancelled'
+  };
+  
+  const statusMessages = {
+    processing: 'Your order is being processed and prepared for shipment.',
+    completed: 'Your order has been completed successfully!',
+    shipped: 'Your order has been shipped and is on its way to you.',
+    cancelled: 'Your order has been cancelled. If you have any questions, please contact our support team.'
+  };
+  
+  const statusLabel = statusLabels[newStatus] || newStatus;
+  const statusMessage = statusMessages[newStatus] || `Your order status has been updated to ${statusLabel}.`;
+  
+  return {
+    subject: `Order #${orderNumber} Status Update: ${statusLabel}`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="text-align: center; background-color: #f8f9fa; padding: 20px; border-radius: 10px;">
+          <h1 style="color: #333; margin: 0;">Order Status Update</h1>
+          <p style="margin: 10px 0 0 0; color: #666;">Order #${orderNumber}</p>
+        </div>
+        <div style="padding: 20px; background-color: #fff;">
+          <h2 style="color: #333;">Hello ${user.name}!</h2>
+          <p>${statusMessage}</p>
+          
+          <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0;">
+            <p><strong>New Status:</strong> ${statusLabel}</p>
+            ${note ? `<p><strong>Note:</strong> ${note}</p>` : ''}
+            ${trackingNumber ? `<p><strong>Tracking Number:</strong> ${trackingNumber}</p>` : ''}
+          </div>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${trackingUrl}" 
+               style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
+              Track Your Order
+            </a>
+          </div>
+          
+          <p>Thank you for shopping with us!</p>
+        </div>
+        <div style="text-align: center; padding: 20px; color: #666; font-size: 12px;">
+          <p>© 2024 Cocaine Store. All rights reserved.</p>
+        </div>
+      </div>
+    `
+  };
+};
+
 module.exports = {
   getWelcomeEmailTemplate,
   getOrderConfirmationTemplate,
   getPasswordResetTemplate,
-  getOrderShippedTemplate
+  getOrderShippedTemplate,
+  getOrderStatusUpdateTemplate
 };
